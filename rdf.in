@@ -1,0 +1,17 @@
+read_restart run${run}.start
+
+comm_modify mode single cutoff 4.0 # the radial distance you want to compute rdf out to
+
+compute my_rdf all rdf 100 1 1 cutoff 3.7
+
+fix my_rdf all ave/time 1 1 1 c_my_rdf[*] file output${run}.rdf mode vector
+
+thermo_style custom step
+
+# this next line outputs a dump file (rerun${run}.dump) of the rerun atoms, which should
+#  be the same as run${run}.dump except for a change of atom IDs. So no need to uncomment
+#  except for error checking
+#dump            1 all custom 1000 rerun${run}.dump id type x y z fx fy fz  # output
+
+
+rerun run${run}.dump dump x y fx fy purge yes replace no add yes

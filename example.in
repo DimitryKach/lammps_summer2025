@@ -1,0 +1,39 @@
+#####system setting#####
+units           lj                                        # all quantities are dimensionless
+dimension       2                                         # 2 dimensions (x y plane)
+boundary        p p p                                     # periodic boundary condition in all 3 dimensions
+
+region          box block -6.9 6.9 -6.9 6.9 -1 1 units box    # define the simulation box
+create_box      2 box       # 2 types of atoms are used, type 1 atoms are alive, type 2 atoms are dead
+
+create_atoms    1 single 0 0 0    # start with a single atom at the centre of the simulation box
+
+mass		* 1.0 # masses are irrelevant for us, just set to one
+
+pair_style	soft 0.8  # a soft interaction potential (google lammps pair soft and it'll say what it's doing)
+pair_coeff 1 1 1.0  # only have interactions between pairs of alive atoms
+pair_coeff 1 2 0.0  # ignore interactions between pairs where one is alive, one is dead
+pair_coeff 2 2 0.0  # ignore interactions between pairs where both atoms are dead
+
+variable atomtype atom type                # make atomtype a variable (called v_atomtype)
+variable is_alive atom v_atomtype==1       # make a second variable called v_is_alive with type 1 atoms being alive
+group alive dynamic all var is_alive       # and make a group called alive, with only alive atoms in it
+
+
+fix integrator alive brownian 1e-3 ${seed1} rng uniform gamma_t 1.0 final_integrate # brownian dynamics integrator
+fix dd all population/sensing 1 2 ${seed2} 0.7 coeff 1 1 10.0 0.1 0.9 0.001 6.0   # add division-death dynamics
+
+
+#####run#####
+
+timestep        1e-04
+dump            1 all custom 1000 run${run}.dump id type x y z fx fy fz f_dd[*]  # output
+thermo_style    custom step f_dd[*]
+thermo          1000
+log             run${run}.log
+run             100000
+
+
+
+
+
